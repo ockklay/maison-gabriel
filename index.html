@@ -1260,6 +1260,7 @@ function readPieces(pieces){
     const dm=flat.match(/date de la commande\s*:?\s*(\d{1,2})\s+([a-zéûè]+)\.?\s+(\d{4})/i);
     if(dm){ const mo=MONTH_ANY[dm[2].toLowerCase()]; if(mo) info.date=`${dm[3]}-${pad(mo)}-${pad(+dm[1])}`; }
     const tm=flat.match(/total de la commande\s*:?\s*(\d[\d\s .,  ]*?[.,]\d{2})(?!\d)/i); if(tm) info.amount=num(tm[1]);
+    const tx=flat.match(/total des taxes\s*:?\s*(\d[\d .,  ]*?[.,]\d{2})(?!\d)/i); if(tx&&info.amount>num(tx[1])){ info.amount=Math.round((info.amount-num(tx[1]))*100)/100; info.taxNote=`Hors ${fmt(num(tx[1]))} de TVA étrangère payée par l'acheteur et reversée par Etsy.`; }
     const pi=pieces.findIndex(x=>/pays de destination/i.test(x));
     if(pi>=0){ const seg=pieces.slice(pi+1,pi+8).join(" "); info.country=detectCountry(seg); info.customer=(pieces[pi+1]||"").trim(); }
   }
@@ -1273,9 +1274,11 @@ function readPieces(pieces){
     const dm=flat.match(/command[ée] le[^0-9]*(?:\d{1,2}:\d{2},?\s*)?(?:[a-zé]+\.?\s+)?(\d{1,2})\s+([a-zéûè]+)\.?\s+(20\d{2})/i);
     if(dm&&MONTH_ANY[dm[2].toLowerCase()]) info.date=`${dm[3]}-${pad(MONTH_ANY[dm[2].toLowerCase()])}-${pad(+dm[1])}`;
     const tm=flat.match(/total de la commande\s*(\d[\d .,  ]*?[.,]\d{2})/i); if(tm) info.amount=num(tm[1]);
+    const tx=flat.match(/total des taxes\s*(\d[\d .,  ]*?[.,]\d{2})/i); const taxes=tx?num(tx[1]):0;
     const rm=flat.match(/rembours[ée]\s*-\s*(\d[\d .,  ]*?[.,]\d{2})/i); const refunded=rm?num(rm[1]):0;
     if(/totalement rembours/i.test(flat) || (info.amount && refunded+0.005>=info.amount)) info.cancelled=true;
     else if(refunded>0) info.refunded=refunded;
+    if(taxes>0 && info.amount>taxes){ info.amount=Math.round((info.amount-taxes)*100)/100; info.taxNote=`Hors ${fmt(taxes)} de TVA étrangère payée par l'acheteur et reversée par Etsy.`; }
     const pi=pieces.findIndex(x=>/^\s*pays de destination\s*$/i.test(x));
     const pl=pieces.find(x=>/^\s*pays de destination\s+\S/i.test(x));
     info.country = (pl && detectCountry(pl.split(",").pop())) || (pi>=0 && detectCountry(pieces.slice(pi+1,pi+7).join(" "))) || {name:"France",zone:"FR"};
@@ -1353,7 +1356,7 @@ function applyInvoice(info){
     if(info.customer) $("#fParty").value=info.customer;
     if(info.country){ modal.country=info.country.zone; modal.countryName=info.country.name; } syncCountry();
     $("#fCancelDate").value=""; syncCancel();
-    const h=$("#mHint"); h.textContent=`✓ Commande annulée reconnue${info.country?` (${info.country.name})`:""} : ${info.amount?fmt(info.amount)+" payés puis remboursés en totalité. ":""}${info.date?"Vérifiez":"Indiquez la date de la commande"} puis enregistrez.`; h.classList.add("ok");
+    const h=$("#mHint"); h.textContent=(info.taxNote?info.taxNote+" ":"")+`✓ Commande annulée reconnue${info.country?` (${info.country.name})`:""} : ${info.amount?fmt(info.amount)+" payés puis remboursés en totalité. ":""}${info.date?"Vérifiez":"Indiquez la date de la commande"} puis enregistrez.`; h.classList.add("ok");
     return;
   }
   if(info.etsyOrder){
@@ -1371,7 +1374,7 @@ function applyInvoice(info){
     if(knownOrders().has(String(info.etsyOrder))){ const h=$("#mHint"); h.textContent=`⚠ La commande #${info.etsyOrder} est déjà enregistrée. Cliquez sur Annuler pour ne pas la compter deux fois.`; h.classList.remove("ok"); if(info.country){ modal.country=info.country.zone; modal.countryName=info.country.name; } syncCountry(); return; }
     if(info.customer && !$("#fParty").value) $("#fParty").value=info.customer;
     if(info.country){ modal.country=info.country.zone; modal.countryName=info.country.name; } syncCountry();
-    const h=$("#mHint"); h.textContent=`✓ Commande Etsy reconnue : montant, date et pays du client (${info.country?info.country.name:"non trouvé"}) remplis. ${info.refunded?`Remboursement partiel de ${fmt(info.refunded)} : après l'enregistrement, rouvrez la vente et cliquez « ↩ Remboursé ? ». `:""}Vérifiez puis enregistrez.`; h.classList.add("ok");
+    const h=$("#mHint"); h.textContent=`✓ Commande Etsy reconnue : montant, date et pays du client (${info.country?info.country.name:"non trouvé"}) remplis. ${info.refunded?`Remboursement partiel de ${fmt(info.refunded)} : après l'enregistrement, rouvrez la vente et cliquez « ↩ Remboursé ? ». `:""}${info.taxNote?info.taxNote+" ":""}Vérifiez puis enregistrez.`; h.classList.add("ok");
     return;
   }
   if(info.country && modal.type==="vente"){ modal.country=info.country.zone; modal.countryName=info.country.name; syncCountry(); }
@@ -1505,7 +1508,10 @@ function etsyPreview(){
   const ind=indivEtsy(x.y,x.m);
   const indTxt = ind.salesN||ind.refundsN ? `<div class="etsy-res sub" style="color:var(--ink2);margin-bottom:6px"><span>📎 Déjà glissé ce mois-ci : ${ind.salesN} facture${ind.salesN>1?"s":""} de vente (${fmt(ind.sales)})${ind.refundsN?` et ${ind.refundsN} remboursement${ind.refundsN>1?"s":""} (${fmt(ind.refunds)})`:""}. Seule la différence avec les totaux Etsy sera ajoutée.</span></div>` : "";
   const over = x.sales+0.005<ind.sales || x.refunds+0.005<ind.refunds;
-  $("#eRes").innerHTML=`<h4>Bilan Etsy ${deM(x.m)} ${x.y}</h4>${indTxt}${over?`<div class="etsy-res sub" style="color:var(--bad)"><span>⚠️ Le total Etsy est plus petit que les factures déjà glissées : vérifiez qu'aucune facture n'a été glissée deux fois.</span></div>`:""}
+  const extra=over&&etsy.csv?salesNotInCSV(x.y,x.m,etsy.csv):[];
+  const extraTxt=extra.length?`<ul style="margin:6px 0 0;padding-left:18px">${extra.map(z=>`<li>${esc(z.e.label||"Vente")} du ${z.e.date.split("-").reverse().join("/")} (${fmt(z.e.amount)}) : ${z.where?`encaissée en ${MONTHS[+z.where.slice(5,7)-1]} ${z.where.slice(0,4)} selon Etsy, elle y sera rangée automatiquement à l'enregistrement`:`absente du relevé Etsy de ce mois : vérifiez sa date ou qu'elle n'est pas en double`}</li>`).join("")}</ul>`:"";
+  const allFixable=extra.length&&extra.every(z=>z.where)&&Math.round(extra.reduce((a,z)=>a+z.e.amount,0)*100)>=Math.round((ind.sales-x.sales)*100);
+  $("#eRes").innerHTML=`<h4>Bilan Etsy ${deM(x.m)} ${x.y}</h4>${indTxt}${over?`<div class="etsy-res sub" style="color:${allFixable?"var(--ink2)":"var(--bad)"}"><span>${allFixable?"ℹ️ Des ventes enregistrées ce mois-ci ont été encaissées un autre mois :":"⚠️ Le total Etsy est plus petit que les factures déjà glissées."}${extraTxt||" Vérifiez qu'aucune facture n'a été glissée deux fois."}</span></div>`:""}
     <div class="etsy-res"><span>Ventes − remboursements${c.tvaMode?" (TTC)":""}</span><b class="num">${fmt(c.netTTC)}</b></div>
     ${c.tvaMode?`<div class="etsy-res"><span>− TVA collectée (${String(x.tva).replace(".",",")} %)</span><b class="num">${fmt(c.tvaColl)}</b></div><div class="etsy-res"><span>= Ventes HT</span><b class="num">${fmt(c.netHT)}</b></div>`:""}
     <div class="etsy-res"><span>− Frais Etsy</span><b class="num">${fmt(x.fees)}</b></div>
@@ -1528,8 +1534,23 @@ async function deferLateRefunds(y,m,csv){
   if(n){ await touch(); toast(`${n} remboursement${n>1?"s":""} de commande annulée rangé${n>1?"s":""} au mois suivant (Etsy l'a remboursé${n>1?"es":"e"} plus tard)`); }
   return n;
 }
+/* Ventes enregistrées ce mois-ci mais absentes du relevé Etsy de ce mois */
+function salesNotInCSV(y,m,csv){
+  if(!csv||!csv.orders) return [];
+  const inCsv=new Set(csv.orders.map(String)); const T=state.settings.etsyTotals||{}; const period=`${y}-${pad(m+1)}`;
+  return state.entries.filter(e=>inMonth(e,y,m)&&e.type==="vente"&&e.cat==="Etsy"&&!e.refund&&!e.src).map(e=>{ const o=orderOf(e); if(o&&inCsv.has(o)) return null;
+    let where=null, date=null; if(o) for(const [p,t] of Object.entries(T)){ if(p!==period&&(t.orders||[]).map(String).includes(o)){ where=p; date=(t.orderDates&&t.orderDates[o])||`${p}-${pad(new Date(+p.slice(0,4),+p.slice(5,7),0).getDate())}`; break; } }
+    return {e,o,where,date}; }).filter(Boolean);
+}
+async function fixMisplacedSales(y,m,csv){
+  let n=0; const months=new Set();
+  for(const x of salesNotInCSV(y,m,csv)){ if(!x.where) continue; months.add(x.e.date); x.e.date=x.date; months.add(x.date); await store.put("entries",x.e); n++; }
+  for(const d of months) await reconcileEtsy(d,true);
+  if(n){ await touch(); toast(`${n} vente${n>1?"s":""} rangée${n>1?"s":""} au mois où Etsy l'a encaissée`); }
+  return n;
+}
 async function saveEtsy(){
-  if(etsy.csv){ const x0=etsyVals(); await deferLateRefunds(x0.y,x0.m,etsy.csv); }
+  if(etsy.csv){ const x0=etsyVals(); await deferLateRefunds(x0.y,x0.m,etsy.csv); await fixMisplacedSales(x0.y,x0.m,etsy.csv); }
   const x=etsyVals();
   if(!x.sales && !x.refunds && !x.fees && !etsy.csv && !etsy.info){ $("#eHint").textContent="Indiquez au moins les ventes ou les frais."; return; }  // mois à zéro : accepté s'il y a le relevé ou la facture Etsy
   const period=`${x.y}-${pad(x.m+1)}`; const last=new Date(x.y,x.m+1,0).getDate(); const date=`${period}-${pad(last)}`;
@@ -1557,7 +1578,7 @@ async function saveEtsy(){
   }
   for(const e of add){ await store.put("entries",e); state.entries.push(e); }
   state.settings.etsyTotals=state.settings.etsyTotals||{}; const prevT=state.settings.etsyTotals[period]||{};
-  state.settings.etsyTotals[period]={sales:x.sales,refunds:x.refunds,count:x.count||0,tva:x.tva,csv:(etsy.csv&&etsy.csv.name)||prevT.csv||null,invoice:(etsy.info&&(etsy.info.num||etsy.file&&etsy.file.name))||(etsy.file&&etsy.file.name)||prevT.invoice||null,orders:(etsy.csv&&etsy.csv.orders)||prevT.orders||null,refundOrders:(etsy.csv&&etsy.csv.refundOrders)||prevT.refundOrders||null};
+  state.settings.etsyTotals[period]={sales:x.sales,refunds:x.refunds,count:x.count||0,tva:x.tva,csv:(etsy.csv&&etsy.csv.name)||prevT.csv||null,invoice:(etsy.info&&(etsy.info.num||etsy.file&&etsy.file.name))||(etsy.file&&etsy.file.name)||prevT.invoice||null,orders:(etsy.csv&&etsy.csv.orders)||prevT.orders||null,refundOrders:(etsy.csv&&etsy.csv.refundOrders)||prevT.refundOrders||null,orderDates:(etsy.csv&&etsy.csv.orderDates)||prevT.orderDates||null};
   const finReturn=state.view==="options"; await touch(); state.y=x.y; state.m=x.m; state.view="dash";
   for(const p of Object.keys(state.settings.etsyTotals||{})) await reconcileEtsy(p+"-01");
   const wasFin=finReturn; closeEtsy(); toast(`Mois Etsy ${deM(x.m)} enregistré`);
@@ -1661,11 +1682,14 @@ async function readEtsyCSV(file){
   const col=(...names)=>h.findIndex(x=>names.includes(x));
   const iDate=col("date"), iType=col("type"), iTitle=col("titre","title"), iInfo=col("info"), iAmt=col("montant","amount"), iFees=col("frais et taxes","fees & taxes","fees and taxes"), iNet=col("net");
   if(iType<0||iAmt<0||iFees<0) return null;
-  let sales=0,refunds=0,count=0,fees=0; const det={}; const periods={}; const orders=new Set(); const refundOrders={};
+  let sales=0,refunds=0,count=0,fees=0; const det={}; const periods={}; const orders=new Set(); const refundOrders={}; const orderDates={}; let salesTax=0, refundTax=0; const taxRefundBy={};
   for(const r of rows.slice(1)){
     const type=(r[iType]||"").trim(), title=r[iTitle]||"", amt=csvMoney(r[iAmt]), fee=csvMoney(r[iFees]);
     const dm=String(r[iDate]||"").toLowerCase().match(/(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/); if(dm&&MONTH_ANY[dm[2]]) { const k=`${dm[3]}-${pad(MONTH_ANY[dm[2]])}`; periods[k]=(periods[k]||0)+1; }
-    if(/^sale$|^vente$/i.test(type)){ sales+=amt; count++; const o=title.match(/#(\d+)/); if(o) orders.add(o[1]); }
+    if(/^sale$|^vente$/i.test(type)){ sales+=amt; count++; const o=title.match(/#(\d+)/); if(o){ orders.add(o[1]); if(dm&&MONTH_ANY[dm[2]]) orderDates[o[1]]=`${dm[3]}-${pad(MONTH_ANY[dm[2]])}-${pad(+dm[1])}`; } }
+    else if(/^tax$|^taxe/i.test(type)){ // TVA étrangère (Suisse, Royaume-Uni…) payée par l'acheteur et reversée par Etsy : pas un chiffre d'affaires
+      const v=Math.abs(fee||amt); const o=((r[iInfo]||"")+" "+title).match(/(\d{8,})/);
+      if(/refund|rembours/i.test(title)){ refundTax+=v; if(o) taxRefundBy[o[1]]=(taxRefundBy[o[1]]||0)+v; } else salesTax+=v; }
     else if(/refund|rembours/i.test(type)){ const v=Math.abs(amt||csvMoney(r[iNet])); refunds+=v;
       const o=(title+" "+(iInfo>=0?r[iInfo]||"":"")).match(/(\d{8,})/); const iso=dm&&MONTH_ANY[dm[2]]?`${dm[3]}-${pad(MONTH_ANY[dm[2]])}-${pad(+dm[1])}`:null;
       if(o){ const k=o[1]; refundOrders[k]={amount:Math.round(((refundOrders[k]?.amount)||0)*100+v*100)/100,date:iso||refundOrders[k]?.date||null}; } }
@@ -1673,9 +1697,11 @@ async function readEtsyCSV(file){
     // Paiement / Deposit / Tax : mouvements de trésorerie ou taxes reversées par Etsy, hors résultat
   }
   const period=Object.entries(periods).sort((a,b)=>b[1]-a[1])[0]; if(!period) return null;
+  sales-=salesTax; refunds-=refundTax;
+  for(const [k,v] of Object.entries(taxRefundBy)) if(refundOrders[k]) refundOrders[k].amount=Math.round((refundOrders[k].amount-v)*100)/100;
   const round=v=>Math.round(v*100)/100;
   const detail=Object.entries(det).map(([k,v])=>[k,round(v)]).filter(([,v])=>v);
-  return {csv:true,name:file.name,period:period[0],y:+period[0].slice(0,4),m:+period[0].slice(5,7)-1,sales:round(sales),refunds:round(refunds),count:orders.size||count,fees:round(fees),detail,orders:[...orders],refundOrders};
+  return {csv:true,name:file.name,period:period[0],y:+period[0].slice(0,4),m:+period[0].slice(5,7)-1,sales:round(sales),refunds:round(refunds),count:orders.size||count,fees:round(fees),detail,orders:[...orders],refundOrders,orderDates};
 }
 const isCSV=f=>/\.csv$/i.test(f.name)||/csv/i.test(f.type);
 async function openFileFlow(file){
