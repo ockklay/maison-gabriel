@@ -1399,7 +1399,7 @@ function renderFin(){
   const missing=Math.max(missingNums.length, csvN-slips.length, 0);
   $("#finCheckTitle").textContent=`Liste de vérification — ${mois}`;
   $("#finCheck").innerHTML=
-    row(missing>0?"no":slips.length?"ok":"info","Bons de commande Etsy (au fil du mois)", missing>0?`<b style="color:var(--bad);display:inline">Il manque ${missing} bon${missing>1?"s":""} de commande</b> : ${slips.length} glissé${slips.length>1?"s":""} sur ${csvN} vente${csvN>1?"s":""} dans le relevé Etsy${missingNums.length?` · manquant${missingNums.length>1?"s":""} : ${missingNums.map(o=>"n° "+esc(o)).join(", ")}`:""}${adj>0.004?` · ${fmt(adj)} de ventes sans bon de commande`:""}.`
+    row(missing>0?"no":(slips.length||(hasCSV&&!csvN))?"ok":"info","Bons de commande Etsy (au fil du mois)", (hasCSV&&!csvN&&!slips.length)?"Aucune vente ce mois-ci : rien à glisser.": missing>0?`<b style="color:var(--bad);display:inline">Il manque ${missing} bon${missing>1?"s":""} de commande</b> : ${slips.length} glissé${slips.length>1?"s":""} sur ${csvN} vente${csvN>1?"s":""} dans le relevé Etsy${missingNums.length?` · manquant${missingNums.length>1?"s":""} : ${missingNums.map(o=>"n° "+esc(o)).join(", ")}`:""}${adj>0.004?` · ${fmt(adj)} de ventes sans bon de commande`:""}.`
       : slips.length?`${slips.length} glissé${slips.length>1?"s":""}${csvN?` sur ${csvN} vente${csvN>1?"s":""} dans le relevé Etsy`:""}${abroad.length?` · dont ${abroad.length} hors de France (${[...new Set(abroad.map(e=>e.countryName||"?"))].join(", ")})`:""}${adj>0.004?` · ${fmt(adj)} de ventes sans bon de commande (comptées en France)`:""}`:"Aucun bon de commande glissé. Les ventes du relevé CSV seront comptées en France.", missing>0?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" data-act="finAdd" data-orders="${esc(missingNums.join(","))}" style="padding:7px 14px;font-size:13px">＋ Ajouter ${missing>1?"les bons de commande":"le bon de commande"}</button></div>`:"")
    +row(hasCSV?"ok":"no","Relevé CSV Etsy", hasCSV?`Reçu${tot.csv?` (${esc(tot.csv)})`:""} · ventes, remboursements et frais remplis.`:"À glisser ci-dessus (Etsy › Finances › Relevé mensuel › Télécharger CSV).")
    +row(hasInvoice?"ok":"no","Facture TVA Etsy (frais, autoliquidation)", hasInvoice?`Reçue${tot.invoice?` (${/^\d+$/.test(tot.invoice)?"n° "+esc(tot.invoice):esc(tot.invoice)})`:""} · ${fmt(feeE.reduce((a,e)=>a+sgn(e)*e.amount,0))} de frais.`:"À glisser ci-dessus dès réception (vers le 10 du mois suivant). En attendant, le bénéfice du mois est provisoire ⏳.")
@@ -1407,7 +1407,8 @@ function renderFin(){
   if(list.length){ const t=monthTax(y,m); const tvaMode=state.settings.regime==="tva";
     $("#finSub").textContent=(hasCSV&&hasInvoice&&missing<=0)?"Mois complet ✓":missing>0&&hasCSV&&hasInvoice?`Presque complet : il manque ${missing} bon${missing>1?"s":""} de commande (le bénéfice est juste, mais le pays de ${missing>1?"ces ventes":"cette vente"} n'est pas vérifié).`:"Provisoire : il manque encore des documents.";
     $("#finNums").innerHTML=`<table class="cattbl">${[["Ventes encaissées TTC",t.salesTTC],["Chiffre d'affaires HT",t.s.sales],...(tvaMode?[["TVA collectée",t.s.tvaC]]:[]),["Frais Etsy",t.feesHT],["Achats HT",t.buysHT],...(tvaMode?[[t.nette>=0?"TVA nette à payer":"Crédit de TVA",Math.abs(t.nette)]]:[])].map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v)}</td></tr>`).join("")}<tr class="total"><td><b>Bénéfice HT</b></td><td class="num"><b>${fmt(t.s.net)}</b></td></tr></table>`;
-  } else { $("#finSub").textContent=""; $("#finNums").innerHTML=`<div class="empty">Rien encore pour ${mois}.</div>`; }
+  } else if(hasCSV||hasInvoice){ $("#finSub").textContent=(hasCSV&&hasInvoice)?"Mois complet ✓":"Provisoire : il manque encore des documents."; $("#finNums").innerHTML=`<div class="empty">Aucune vente ni frais Etsy en ${mois} : tout est à 0 €.</div>`; }
+  else { $("#finSub").textContent=""; $("#finNums").innerHTML=`<div class="empty">Rien encore pour ${mois}.</div>`; }
 }
 
 /* ---------- Mon mois Etsy ---------- */
@@ -1530,7 +1531,7 @@ async function deferLateRefunds(y,m,csv){
 async function saveEtsy(){
   if(etsy.csv){ const x0=etsyVals(); await deferLateRefunds(x0.y,x0.m,etsy.csv); }
   const x=etsyVals();
-  if(!x.sales && !x.refunds && !x.fees){ $("#eHint").textContent="Indiquez au moins les ventes ou les frais."; return; }
+  if(!x.sales && !x.refunds && !x.fees && !etsy.csv && !etsy.info){ $("#eHint").textContent="Indiquez au moins les ventes ou les frais."; return; }  // mois à zéro : accepté s'il y a le relevé ou la facture Etsy
   const period=`${x.y}-${pad(x.m+1)}`; const last=new Date(x.y,x.m+1,0).getDate(); const date=`${period}-${pad(last)}`;
   const ind0=indivEtsy(x.y,x.m);
   if(x.sales+0.005<ind0.sales || x.refunds+0.005<ind0.refunds){ $("#eHint").textContent="Le total Etsy est plus petit que les factures déjà glissées : corrigez avant d'enregistrer."; return; }
