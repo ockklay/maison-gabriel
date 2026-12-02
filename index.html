@@ -55,6 +55,11 @@ aside{width:220px;flex:none;background:var(--side) radial-gradient(90% 40% at 50
 .nav-sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);font-weight:600;padding:14px 10px 4px}
 .nav .hc{margin-left:auto;font-size:11px;color:var(--ink3);font-weight:400}
 .nav.add{color:var(--ink3);font-size:13px}
+.yrow{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;background:#fff}
+.yrow b{min-width:44px}.ychk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);flex:1;cursor:pointer;margin:0;font-weight:400}
+.past-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-top:6px;border-radius:8px;user-select:none}
+.past-head:hover{color:var(--ink2);background:rgba(255,255,255,.45)}
+.past-head .chev{font-size:12px}
 .nav.sub{padding:6px 10px 6px 36px;font-size:13.5px}
 .nav.sub.add{padding-left:36px;font-size:12.5px}
 .catcol h4{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
@@ -113,6 +118,7 @@ aside{width:220px;flex:none;background:var(--side) radial-gradient(90% 40% at 50
 tr.startrow td{color:var(--ink2);font-style:italic;background:var(--row)}
 .side-foot{margin-top:auto;padding:12px 8px 0;font-size:11.5px;color:var(--ink3);line-height:1.45}
 .side-foot b{color:var(--ink2);font-weight:600}
+.nav.bottom{margin-top:auto}.nav.bottom+.side-foot{margin-top:0}
 
 /* Main */
 main{flex:1;min-width:0;overflow:auto}
@@ -295,12 +301,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   </div>
   <button class="nav on" data-view="dash"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5" height="6" rx="1.2"/><rect x="9" y="2" width="5" height="4" rx="1.2"/><rect x="2" y="10" width="5" height="4" rx="1.2"/><rect x="9" y="8" width="5" height="6" rx="1.2"/></svg><span>Tableau de bord</span></button>
   <button class="nav" data-view="ops"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h10M3 8h10M3 12h6"/></svg><span>Opérations</span></button>
-  <div class="nav-sec">Récaps annuels</div>
-  <div id="yearNav"></div>
-  <button class="nav" data-view="account"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.6-2.8 2.7-4.3 5.2-4.3s4.6 1.5 5.2 4.3"/></svg><span>Mon compte</span></button>
+  <div id="yearNav" style="margin-bottom:22px"></div>
   <button class="nav" data-view="options" data-opt=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h7M12 4h2M2 8h2M7 8h7M2 12h8M13 12h1"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="5.5" cy="8" r="1.5"/><circle cx="11.5" cy="12" r="1.5"/></svg><span>Options</span></button>
   <div id="optNav"></div>
   <button class="nav" data-view="set"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/></svg><span>Réglages</span></button>
+  <button class="nav bottom" data-view="account"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.6-2.8 2.7-4.3 5.2-4.3s4.6 1.5 5.2 4.3"/></svg><span>Mon compte</span></button>
   <div class="side-foot" id="sideFoot"></div>
 </aside>
 
@@ -451,10 +456,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
               <div class="catadd"><input type="text" id="catNew-depense" placeholder="Nouvelle catégorie de dépense"><button class="btn sm" data-act="catAdd" data-type="depense">Ajouter</button></div></div>
           </div>
         </div>
+        <div class="card opt" data-opt="dl">
+          <label>Télécharger une année</label>
+          <p>Un dossier compressé (.zip) avec tout ce que l'app connaît de l'année : le récap annuel, un Excel par mois, le détail Etsy mois par mois et la liste de toutes vos factures.</p>
+          <div id="dlList" style="display:grid;gap:8px;max-width:560px"></div>
+          <p class="hint" style="margin:10px 0 0">Les factures elles-mêmes (PDF) restent sur votre Mac : l'app n'en garde que le nom, listé dans « Factures ». Pour les récaps en PDF, utilisez le bouton PDF de chaque récap.</p>
+        </div>
         <div class="card opt" data-opt="years">
           <label>Années</label>
           <p>Les années affichées dans la colonne de gauche. Le × retire une année du menu, sans effacer ses opérations.</p>
-          <div id="hcList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px"></div>
+          <div id="hcList" style="display:grid;gap:8px;max-width:520px"></div>
+          <p class="hint" style="margin:8px 0 0">« Année antérieure » range l'année dans un menu repliable « Années antérieures », en bas de la colonne de gauche.</p>
           <div class="catadd" style="max-width:340px;margin-top:14px"><input type="number" id="yearNew" placeholder="Ajouter une année, ex. 2024" min="2000" max="2100" step="1"><button class="btn sm" data-act="yearAdd">Ajouter</button></div>
         </div>
       </div>
@@ -844,25 +856,33 @@ function handicapOf(Y){ return 0; } // handicap de trésorerie supprimé
 function etsyFeesPending(y,m){ const l=state.entries.filter(e=>inMonth(e,y,m)); return l.some(e=>e.type==="vente"&&e.cat==="Etsy") && !l.some(e=>e.type==="depense"&&/Etsy/i.test(e.cat)); }
 function monthRecaps(Y){ const ms=new Set(); state.entries.forEach(e=>{ if(e.date&&+e.date.slice(0,4)===Y) ms.add(+e.date.slice(5,7)-1); }); return [...ms].sort((a,b)=>a-b); }
 const cap=t=>t[0].toUpperCase()+t.slice(1);
-const OPT_TABS=[["fin","Fin de mois"],["tva","TVA"],["cats","Catégories"],["years","Années"]];
+const OPT_TABS=[["fin","Fin de mois"],["tva","TVA"],["cats","Catégories"],["years","Années"],["dl","Téléchargements"]];
 function renderOptNav(){
   const open = state.view==="options" && !state.optClosed;
   $("#optNav").innerHTML = open ? OPT_TABS.map(([k,l])=>`<button class="nav sub ${state.optTab===k?"on":""}" data-view="options" data-opt="${k}"><span>${l}</span></button>`).join("") : "";
   $$("#v-options .opt").forEach(c=>c.classList.toggle("hidden",c.dataset.opt!==(state.optTab||"fin")));
   const t=OPT_TABS.find(x=>x[0]===(state.optTab||"fin")); if($("#optTitle")) $("#optTitle").textContent=t?t[1]:"Options";
 }
+const isPast=Y=>(state.settings.pastYears||[]).includes(+Y);
 function renderYearNav(){
   let open = (state.view==="year") ? state.year : (state.view==="month" ? state.y : null);
   if(open!==null && state.navClosed===open) open=null;
-  $("#yearNav").innerHTML = yearList().map(Y=>{
+  const all=yearList(), cur=all.filter(Y=>!isPast(Y)), past=all.filter(isPast);
+  const pastOpen = state.pastOpen ?? (open!==null && isPast(open));
+  const viewingCur = (state.view==="year"&&!isPast(state.year)) || (state.view==="month"&&!isPast(state.y));
+  const yearsOpen = state.yearsOpen ?? viewingCur;
+  const item=Y=>{
     let h=`<button class="nav" data-view="year" data-year="${Y}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg><span>Récap ${Y}</span></button>`;
     if(open===Y){
       const ms=monthRecaps(Y);
       h+=ms.map(m=>`<button class="nav sub" data-view="month" data-year="${Y}" data-month="${m}"><span>Récap ${MONTHS[m]}</span></button>`).join("");
       if(!ms.length) h+=`<div class="nav sub" style="color:var(--ink3);cursor:default;font-size:12.5px">Aucun mois pour l'instant</div>`;
     }
-    return h; }).join("")
-    + `<button class="nav add" data-act="addYear"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3v10M3 8h10"/></svg><span>Ajouter une année</span></button>`;
+    return h; };
+  $("#yearNav").innerHTML = `<div class="nav-sec past-head" data-act="yearsToggle" title="Afficher ou masquer"><span>Récaps annuels</span><span class="chev">${yearsOpen?"▾":"▸"}</span></div>`
+    + (yearsOpen ? cur.map(item).join("")
+    + `<button class="nav add" data-act="addYear"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3v10M3 8h10"/></svg><span>Ajouter une année</span></button>` : "")
+    + (past.length?`<div class="nav-sec past-head" data-act="pastToggle" title="Afficher ou masquer"><span>Années antérieures</span><span class="chev">${pastOpen?"▾":"▸"}</span></div>${pastOpen?past.slice().reverse().map(item).join(""):""}`:"");
 }
 function renderYear(){
   const Y=state.year; $("#yearLabel").textContent=Y;
@@ -883,7 +903,8 @@ function renderYear(){
 
 function renderSettings(){
   renderCats(); renderSyncCard();
-  $("#hcList").innerHTML = yearList().map(Y=>`<div class="catrow" style="justify-content:space-between;border:1px solid var(--line);border-radius:9px;padding:6px 6px 6px 14px"><b>${Y}</b><button class="del" data-act="yearDel" data-year="${Y}" title="Retirer ${Y} de la colonne de gauche">×</button></div>`).join("");
+  $("#hcList").innerHTML = yearList().map(Y=>`<div class="yrow"><b>${Y}</b><label class="ychk"><input type="checkbox" data-act="yearPast" data-year="${Y}" ${isPast(Y)?"checked":""}> Année antérieure</label><button class="del" data-act="yearDel" data-year="${Y}" title="Retirer ${Y} de la colonne de gauche">×</button></div>`).join("");
+  $("#dlList").innerHTML = yearList().slice().reverse().map(Y=>{ const n=state.entries.filter(e=>+e.date.slice(0,4)===Y).length; return `<div class="yrow"><b>${Y}</b><span class="muted" style="flex:1;font-size:13px">${n} opération${n>1?"s":""}</span><button class="btn sm" data-act="yearZip" data-year="${Y}" ${n?"":"disabled"}>⬇ Télécharger ${Y}</button></div>`; }).join("") || `<div class="empty">Aucune année pour l'instant.</div>`;
   $$('input[name=regime]').forEach(r=>r.checked=r.value===state.settings.regime);
   $("#tvaDefault").value=state.settings.tvaDefault;
   $("#tvaDefaultWrap").classList.toggle("hidden",state.settings.regime!=="tva");
@@ -1927,7 +1948,7 @@ function opsSheet(list,name){
     return [e.date.split("-").reverse().join("/"),typeLabel(e)+(e.autoliq?" (autoliquidation)":""),e.cat,e.label,e.party,E(g*e.amount),...(tva?[{v:(+e.tva||0)/100,s:6},E(g*ht(e)),E(g*tvaOf(e))]:[e.vatPaid?E(e.vatPaid):""]),e.fileName||"",e.note]; });
   return {name,rows:[[{v:name,s:4}],[],head,...rows],widths:[11,16,30,38,20,13,...(tva?[9,13,11]:[11]),26,30]};
 }
-function exportMonthXlsx(Y,m){
+function exportMonthXlsx(Y,m,ret){
   const tva=state.settings.regime==="tva"; const d=monthData(Y,m); const s=d.s; const t=`Récap ${MONTHS[m]} ${Y}`;
   const rows=[[{v:`La Maison de Gabriel — ${t}`,s:4}],[],[H("Résumé"),H(tva?"Montant HT":"Montant")],
     ["Ventes",E(s.sales)],["Dépenses",E(s.exp)],[B("Bénéfice"),EB(s.net)],["Marge",s.margin==null?"—":{v:s.margin/100,s:6}]];
@@ -1948,6 +1969,7 @@ function exportMonthXlsx(Y,m){
       [B(x.nette>=0?"28":"25"),B(x.nette>=0?"TVA nette due":"Crédit de TVA"),EB(Math.abs(x.nette))],[],
       ["","Numéros de lignes à vérifier sur le formulaire CA3. À valider par l'expert-comptable.",""]],widths:[11,70,14]}); }
   sheets.push(opsSheet(d.list,"Opérations"));
+  if(ret) return xlsx(sheets);
   download(`La Maison de Gabriel - ${t}.xlsx`,xlsx(sheets));
   toast("Fichier Excel enregistré dans Téléchargements");
 }
@@ -1955,7 +1977,7 @@ function yearRows(Y){
   const tva=state.settings.regime==="tva"; const hc=handicapOf(Y); let cash=-hc; const out=[];
   for(let m=0;m<12;m++){ const s=monthSum(Y,m); cash+=s.net; out.push({m,s,cash}); } return out;
 }
-function exportYearXlsx(Y){
+function exportYearXlsx(Y,ret){
   const tva=state.settings.regime==="tva"; const ys=summarize(state.entries.filter(e=>+e.date.slice(0,4)===Y));
   const head=["Mois",tva?"Ventes HT":"Ventes",tva?"Dépenses HT":"Dépenses",...(tva?["TVA due"]:[]),"Marge","Bénéfice"].map(H);
   const rows=[[{v:`La Maison de Gabriel — Récap annuel ${Y}`,s:4}],[],head,
@@ -1968,8 +1990,38 @@ function exportYearXlsx(Y){
       ...act.map(x=>[cap(MONTHS[x.m]),E(x.s.sales-x.s.exportHT),E(x.s.exportHT),E(x.s.autoliq),E(x.s.sales-x.s.exportHT+x.s.autoliq),E(x.brute),E(x.deduc),E(x.nette)]),
       [B(`Total ${Y}`),EB(TT.s.sales-TT.s.exportHT),EB(TT.s.exportHT),EB(TT.s.autoliq),EB(TT.s.sales-TT.s.exportHT+TT.s.autoliq),EB(TT.brute),EB(TT.deduc),EB(TT.nette)],[],
       ["Ventes à distance UE (HT)",E(TT.s.ueHT),"seuil 10 000 €"],[],["Numéros de lignes CA3 à vérifier sur le formulaire. À valider par l'expert-comptable."]],widths:[16,14,14,16,14,13,16,13]}); }
-  download(`La Maison de Gabriel - Récap ${Y}.xlsx`,xlsx([{name:`Récap ${Y}`,rows,widths:[22,14,14,...(tva?[12]:[]),9,14]},...extra,opsSheet(state.entries.filter(e=>+e.date.slice(0,4)===Y),`Opérations ${Y}`)]));
+  const book=xlsx([{name:`Récap ${Y}`,rows,widths:[22,14,14,...(tva?[12]:[]),9,14]},...extra,opsSheet(state.entries.filter(e=>+e.date.slice(0,4)===Y),`Opérations ${Y}`)]);
+  if(ret) return book;
+  download(`La Maison de Gabriel - Récap ${Y}.xlsx`,book);
   toast("Fichier Excel enregistré dans Téléchargements");
+}
+/* Tout ce que l'app connaît d'une année, dans un seul .zip */
+async function exportYearZip(Y){
+  const list=state.entries.filter(e=>+e.date.slice(0,4)===Y); if(!list.length) return toast(`Aucune opération en ${Y}`);
+  const files=[]; const bytes=async b=>new Uint8Array(await b.arrayBuffer()); const enc=new TextEncoder(); const dir=`La Maison de Gabriel - ${Y}/`;
+  files.push({name:dir+`Récap ${Y}.xlsx`,data:await bytes(exportYearXlsx(Y,true))});
+  for(const m of monthRecaps(Y)) files.push({name:dir+`Mois/${pad(m+1)} - ${cap(MONTHS[m])} ${Y}.xlsx`,data:await bytes(exportMonthXlsx(Y,m,true))});
+  // Etsy mois par mois
+  const T=state.settings.etsyTotals||{}; const tva=state.settings.regime==="tva";
+  const er=[[{v:`Etsy ${Y} — relevés et factures mois par mois`,s:4}],[],["Mois","Ventes (relevé)","Remboursements","Nb de ventes","Frais Etsy (facture)","Autoliquidation TVA","Facture TVA Etsy","Relevé CSV"].map(H)];
+  let tS=0,tR=0,tN=0,tF=0;
+  for(let m=0;m<12;m++){ const p=`${Y}-${pad(m+1)}`; const t=T[p]; const fees=state.entries.filter(e=>inMonth(e,Y,m)&&e.type==="depense"&&/Etsy/i.test(e.cat)).reduce((a,e)=>a+sgn(e)*e.amount,0);
+    if(!t&&!fees){ er.push([cap(MONTHS[m])]); continue; }
+    tS+=t?.sales||0; tR+=t?.refunds||0; tN+=t?.count||0; tF+=fees;
+    er.push([cap(MONTHS[m]),t?E(t.sales):"",t?E(t.refunds):"",t?t.count||0:"",E(fees),tva?E(fees*0.2):"",t?.invoice?(/^\d+$/.test(t.invoice)?"n° "+t.invoice:t.invoice):"manquante",t?.csv||"manquant"]); }
+  er.push([B(`Total ${Y}`),EB(tS),EB(tR),tN,EB(tF),tva?EB(tF*0.2):""]);
+  files.push({name:dir+`Etsy ${Y}.xlsx`,data:await bytes(xlsx([{name:`Etsy ${Y}`,rows:er,widths:[14,15,16,12,18,18,22,30]}]))});
+  // liste des factures
+  const fr=[[{v:`Factures ${Y}`,s:4}],[],["Date","Type","Description","Client / fournisseur","Montant TTC","Facture (fichier sur votre Mac)"].map(H),
+    ...list.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date.split("-").reverse().join("/"),typeLabel(e),e.label,e.party,E((isIn(e)?1:-1)*e.amount),e.fileName||(e.src?"(calculé depuis le relevé Etsy)":"⚠ sans justificatif")])];
+  files.push({name:dir+`Factures ${Y}.xlsx`,data:await bytes(xlsx([{name:`Factures ${Y}`,rows:fr,widths:[11,16,40,24,13,44]}]))});
+  const ys=summarize(list); const noFile=list.filter(e=>!e.fileName&&!e.src).length;
+  files.push({name:dir+"LISEZ-MOI.txt",data:enc.encode(`La Maison de Gabriel — export de l'année ${Y}\r\nCréé le ${new Date().toLocaleString("fr-FR")}\r\n\r\n`+
+    `Ventes${tva?" HT":""} : ${fmt(ys.sales)}\r\nDépenses${tva?" HT":""} : ${fmt(ys.exp)}\r\nBénéfice : ${fmt(ys.net)}\r\n${tva?`TVA à reverser : ${fmt(ys.tvaDue)}\r\n`:""}${list.length} opérations, dont ${noFile} sans justificatif.\r\n\r\n`+
+    `Contenu :\r\n- Récap ${Y}.xlsx : récap annuel${tva?", TVA mois par mois (lignes CA3)":""} et toutes les opérations\r\n- Mois/ : un Excel par mois (récap, TVA, opérations)\r\n- Etsy ${Y}.xlsx : relevés et factures TVA Etsy mois par mois\r\n- Factures ${Y}.xlsx : chaque opération avec le nom de sa facture\r\n\r\n`+
+    `Les factures PDF ne sont pas dans ce dossier : l'app ne les copie jamais. Elles sont sur votre Mac, sous le nom indiqué dans « Factures ${Y}.xlsx ».\r\n`)});
+  download(`La Maison de Gabriel - ${Y}.zip`,new Blob([zip(files)],{type:"application/zip"}));
+  toast(`Dossier ${Y} enregistré dans Téléchargements`);
 }
 function exportOpsXlsx(){ const l=opsList(); const n=state.filterPeriod==="month"?`${MONTHS[state.m]} ${state.y}`:state.filterPeriod==="year"?`${state.y}`:"tout"; download(`La Maison de Gabriel - Opérations ${n}.xlsx`,xlsx([opsSheet(l,`Opérations ${n}`)])); toast("Fichier Excel enregistré dans Téléchargements"); }
 function exportAllXlsx(){ const ys=yearList(); const sh=ys.map(Y=>opsSheet(state.entries.filter(e=>+e.date.slice(0,4)===Y),`Opérations ${Y}`)); if(!sh.length) return toast("Aucune opération"); download(`La Maison de Gabriel - toutes les opérations.xlsx`,xlsx(sh)); toast("Fichier Excel enregistré dans Téléchargements"); }
@@ -2336,6 +2388,10 @@ function bind(){
     if(act==="addYear"){ const ys=yearList(); const Y=(ys.length?Math.max(...ys):now.getFullYear()-1)+1; addYear(Y).then(()=>{ state.view="year"; state.year=Y; render(); }); }
     if(act==="yearAdd"){ const v=$("#yearNew").value; addYear(v).then(ok=>{ if(ok){ $("#yearNew").value=""; render(); toast(`Récap ${parseInt(v)} ajouté`); } }); }
     if(act==="yearDel") removeYear(+a.dataset.year);
+    if(act==="yearsToggle"){ const v=(state.view==="year"&&!isPast(state.year))||(state.view==="month"&&!isPast(state.y)); state.yearsOpen=!(state.yearsOpen ?? v); renderYearNav(); }
+    if(act==="pastToggle"){ const pastOpenNow = state.pastOpen ?? ((state.view==="year"&&isPast(state.year))||(state.view==="month"&&isPast(state.y))); state.pastOpen=!pastOpenNow; renderYearNav(); }
+    if(act==="yearPast"){ const Y=+a.dataset.year; const l=state.settings.pastYears||[]; state.settings.pastYears = l.includes(Y)?l.filter(y=>y!==Y):[...l,Y]; saveSettings().then(()=>{ render(); toast(isPast(Y)?`${Y} rangée dans « Années antérieures »`:`${Y} remise dans les récaps annuels`); }); }
+    if(act==="yearZip") exportYearZip(+a.dataset.year);
     if(act==="new") openEntry();
     if(act==="etsy") openEtsy();
     if(act==="pick") $("#filePick").click();
