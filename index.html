@@ -1163,6 +1163,7 @@ async function pdfText2(buf){
         if(x[3][0]==="["){ const arr=[...x[3].matchAll(/<([0-9a-f]*)>/gi)].map(y=>u16(y[1])); for(let c=a;c<=b&&c-a<arr.length;c++) f.map[c]=arr[c-a]; }
         else { const base=x[3].slice(1,-1); const pre=base.slice(0,-4), last=parseInt(base.slice(-4)||"0",16); for(let c=a;c<=b&&c-a<5000;c++) f.map[c]=u16(pre+(last+c-a).toString(16).padStart(4,"0")); } }
     } else if(!f.simple) f.bytes=2;
+    f.scale=0.001; if(/\/Type3/.test(d)){ const fm=(get(d,"FontMatrix")||"").match(/-?[\d.]+/g); if(fm&&+fm[0]) f.scale=Math.abs(+fm[0]); }  // police Type3 (Chrome) : largeurs dans sa propre échelle
     if(f.simple){ const fc=+(get(d,"FirstChar")||0); const ws=await derefFull(get(d,"Widths"))||""; (ws.match(/-?[\d.]+/g)||[]).forEach((v,i)=>f.w[fc+i]=+v); f.dw=0; }
     else { f.bytes=f.map?f.bytes:2; const df=get(d,"DescendantFonts"); const cd=deref((df&&df.match(/\d+\s+0\s+R/)||[])[0])||(df||"");
       f.dw=+(get(cd,"DW")||1000); const W=await derefFull(get(cd,"W"))||"";
@@ -1201,7 +1202,7 @@ async function pdfText2(buf){
               const ch=f&&f.map? (f.map[code]??"") : (nb===1? s[i] : "");
               const w=f? (f.w[code]??f.dw) : 500;
               const trm=mul([size*Th,0,0,size,0,rise],mul(tm,ctm));
-              const tx=(w/1000*size+Tc+(ch===" "&&nb===1?Tw:0))*Th; tm=mul([1,0,0,1,tx,0],tm);
+              const tx=(w*(f?f.scale:0.001)*size+Tc+(ch===" "&&nb===1?Tw:0))*Th; tm=mul([1,0,0,1,tx,0],tm);
               const e=mul([size*Th,0,0,size,0,rise],mul(tm,ctm));
               if(ch) glyphs.push({p:page,x0:trm[4],x1:e[4],y:trm[5],s:Math.hypot(trm[2],trm[3])||1,ch}); } } }
         else if(op==="Do"){ const nm=a.find(x=>typeof x==="string"&&x[0]==="/"); const r=nm&&get(xoRes,nm.slice(1)); const n=refN(r);
@@ -1754,6 +1755,7 @@ async function openFileFlow(file){
   if(info && info.etsyOrder && !bulkLeft.has(file)){ try{ const pc=await pdfText(file); if(pc && splitOrders(pc).length>1) return bulkImport([file]); }catch(e){} }
   openEntry({file});
   if(info) applyInvoice(info);
+  else if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){ const h=$("#mHint"); h.textContent="Ce PDF n'a pas pu être lu automatiquement : remplissez le montant et la date à la main."; h.classList.remove("ok"); }
   else if(/^image\//.test(file.type)){ const h=$("#mHint"); h.textContent="Capture d'écran : l'app ne lit pas le texte des images, remplissez le montant et la date. Commande annulée ? Choisissez « Une vente » puis cochez « Commande annulée »."; }
 }
 
